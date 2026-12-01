@@ -171,6 +171,7 @@ function VisualEditor(props) {
     setSaveState('idle');
     const key = hvKey(input.scope, input.path);
     const oversized = !!input.largeFile || (typeof input.content === 'string' && hvBytes(input.content) > HV_MAX_EDITABLE);
+    const oversizedByLine = !!(input.largeFile && input.largeFile.reason === 'line');
     setLarge(oversized);
     const cached = allowRecovery && !oversized ? hvDrafts.get(key) : null;
     const currentMtime = typeof input.mtimeMs === 'number' && Number.isFinite(input.mtimeMs) ? input.mtimeMs : null;
@@ -192,7 +193,7 @@ function VisualEditor(props) {
         setExternalPending(true);
         setNotice('已恢复内存草稿，但磁盘版本已变化。禁止覆盖保存；请先导出草稿，再重新载入。');
       } else setNotice('已恢复本次运行中的未保存草稿；尚未写入磁盘。');
-    } else setNotice(oversized ? '超过 64 MiB：仅只读预览，不载入可编辑文档。' : '正在载入可视化预览…');
+    } else setNotice(oversized ? (oversizedByLine ? '文件里有超长单行（≥20000 字符），已降级为只读预览。' : '超过 64 MiB：仅只读预览，不载入可编辑文档。') : '正在载入可视化预览…');
     basisRef.current = basis;
     setHasMtime(basis.mtime !== null);
     modeRef.current = nextMode;
