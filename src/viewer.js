@@ -58,7 +58,9 @@ function hvRemember(basis, bodyHtml, mode) {
 // direct property on the host scope and through the service registry.
 function hvSidebarService(ctx) {
   if (!ctx) return undefined;
-  if (ctx.betterSidebar) return ctx.betterSidebar;
+  // Cordis throws on any property read that is not declared in `inject`,
+  // so the direct property access must stay inside the guarded branch.
+  try { if (ctx.betterSidebar) return ctx.betterSidebar; } catch (_) { /* not injected yet */ }
   try { return typeof ctx.get === 'function' ? ctx.get('betterSidebar') : undefined; }
   catch (_) { return undefined; }
 }
@@ -570,13 +572,13 @@ function apply(ctx) {
       fetchStrategy: 'fsRead', component: props => h(VisualEditor, props),
     }));
   };
+  // Cordis throws on any property read that is not declared in `inject`
+  // ("cannot get property \"betterSidebar\" without inject"), so every direct
+  // property access has to be guarded individually.
   const lookup = () => {
-    let service = ctx.betterSidebar;
-    if (!service) {
-      try { service = typeof ctx.get === 'function' ? ctx.get('betterSidebar') : undefined; }
-      catch (_) { service = undefined; }
-    }
-    return service;
+    try { if (ctx.betterSidebar) return ctx.betterSidebar; } catch (_) { /* not injected yet */ }
+    try { return typeof ctx.get === 'function' ? ctx.get('betterSidebar') : undefined; }
+    catch (_) { return undefined; }
   };
   const service = lookup();
   if (service) { register(service); return; }
