@@ -1,7 +1,7 @@
 /* React is supplied by the enclosing client-plugin factory. No source editor. */
 const HV_CHANNEL = 'dsh-html-visual';
-const HV_MAX_EDITABLE = 5 * 1024 * 1024;
-const HV_MAX_WRITE = 8 * 1024 * 1024;
+const HV_MAX_EDITABLE = 64 * 1024 * 1024;
+const HV_MAX_WRITE = 72 * 1024 * 1024;
 // Session-local recovery only: never localStorage, disk, or an autosave request.
 const hvDrafts = new Map();
 
@@ -192,7 +192,7 @@ function VisualEditor(props) {
         setExternalPending(true);
         setNotice('已恢复内存草稿，但磁盘版本已变化。禁止覆盖保存；请先导出草稿，再重新载入。');
       } else setNotice('已恢复本次运行中的未保存草稿；尚未写入磁盘。');
-    } else setNotice(oversized ? '超过 5 MiB：仅只读预览，不载入可编辑文档。' : '正在载入可视化预览…');
+    } else setNotice(oversized ? '超过 64 MiB：仅只读预览，不载入可编辑文档。' : '正在载入可视化预览…');
     basisRef.current = basis;
     setHasMtime(basis.mtime !== null);
     modeRef.current = nextMode;
@@ -379,7 +379,7 @@ function VisualEditor(props) {
     if (!basis || typeof basis.source !== 'string' || !readyRef.current) { reportError(new Error('没有可保存的完整 HTML。')); return; }
     if (basis.mtime === null) { reportError(new Error('没有可靠的 mtime 保存基线；请先导出草稿，再重新载入。')); return; }
     if (pendingExternalRef.current) { reportError(new Error('文件已变化，禁止覆盖保存。请导出草稿或重新载入。')); return; }
-    if (hvBytes(basis.source) > HV_MAX_EDITABLE) { reportError(new Error('超过 5 MiB 的文档只读。')); return; }
+    if (hvBytes(basis.source) > HV_MAX_EDITABLE) { reportError(new Error('超过 64 MiB 的文档只读。')); return; }
     savingRef.current = true;
     setSaveState('saving');
     let savedRevision;
@@ -389,7 +389,7 @@ function VisualEditor(props) {
       savedRevision = revisionRef.current;
       hvRemember(basis, bodyHtml, modeRef.current);
       const html = mergeVisualBody(basis.source, bodyHtml);
-      if (hvBytes(html) > HV_MAX_WRITE) throw new Error('HTML 超过 8 MiB 写请求上限；请改用导出草稿。');
+      if (hvBytes(html) > HV_MAX_WRITE) throw new Error('HTML 超过 72 MiB 写请求上限；请改用导出草稿。');
       // Recheck immediately before sending; source changes may arrive during serialization.
       if (pendingExternalRef.current) throw new Error('文件已变化；本次保存已取消，请导出草稿。');
       const response = await fetch(hvWriteUrl(hvSidebarService(propsRef.current.ctx), basis), {
